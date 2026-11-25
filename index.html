@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>GelatoArt Repositor — Estoque e Pedidos</title>
+  <meta name="description" content="Sistema de estoque e pedidos de reposição da GelatoArt, funciona offline.">
+  <meta name="theme-color" content="#0b2a5b">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Barra superior -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="marca" href="./" aria-label="GelatoArt Repositor - início">
+        <img src="icon.svg" alt="" width="34" height="34">
+        <span class="marca-nome">Gelato<strong>Art</strong></span>
+      </a>
+      <div id="status-conexao" class="status-pill" role="status" aria-live="polite">
+        <span class="status-dot"></span>
+        <span><span class="status-texto">Verificando…</span><span class="status-texto-extra"></span></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container hero-inner">
+      <div class="hero-texto">
+        <span class="eyebrow">Operação em campo · PWA</span>
+        <h1>Reposição de estoque<br><span>rápida e sem complicação</span></h1>
+        <p class="hero-sub">Registre pedidos de cubas para os pontos de venda, mesmo sem internet. Tudo é sincronizado com a fábrica assim que a conexão voltar.</p>
+
+        <dl class="kpis">
+          <div class="kpi">
+            <dt>Pedidos hoje</dt>
+            <dd id="kpi-pedidos">0</dd>
+          </div>
+          <div class="kpi">
+            <dt>Cubas hoje</dt>
+            <dd id="kpi-cubas">0</dd>
+          </div>
+          <div class="kpi">
+            <dt>Aguardando envio</dt>
+            <dd id="kpi-pendentes">0</dd>
+          </div>
+        </dl>
+      </div>
+
+      <!-- Mascote: sorvete 3D vetorial (100% offline) -->
+      <div class="mascote-palco" aria-hidden="true">
+        <div class="mascote-brilho"></div>
+        <svg id="mascote" class="mascote" viewBox="0 0 200 250" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <!-- Casquinha -->
+            <linearGradient id="g-casca" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#f7d48f"/>
+              <stop offset="0.45" stop-color="#e2a254"/>
+              <stop offset="1" stop-color="#9c5a1c"/>
+            </linearGradient>
+            <linearGradient id="g-casca-sombra" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#3b1f05" stop-opacity="0.45"/>
+              <stop offset="0.35" stop-color="#3b1f05" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="g-borda" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#f3c77a"/>
+              <stop offset="0.5" stop-color="#d48b3c"/>
+              <stop offset="1" stop-color="#8f4f15"/>
+            </linearGradient>
+            <clipPath id="clip-casca">
+              <path d="M56 128 H144 L106 226 Q100 238 94 226 Z"/>
+            </clipPath>
+
+            <!-- Bola inferior: azul royal -->
+            <radialGradient id="g-azul" cx="0.34" cy="0.28" r="0.78">
+              <stop offset="0" stop-color="#9fd3ff"/>
+              <stop offset="0.35" stop-color="#3d8bf2"/>
+              <stop offset="0.75" stop-color="#1450c4"/>
+              <stop offset="1" stop-color="#0a2d78"/>
+            </radialGradient>
+
+            <!-- Bola superior: gelo / celeste -->
+            <radialGradient id="g-gelo" cx="0.34" cy="0.26" r="0.8">
+              <stop offset="0" stop-color="#ffffff"/>
+              <stop offset="0.45" stop-color="#dcefff"/>
+              <stop offset="0.85" stop-color="#8fc1f2"/>
+              <stop offset="1" stop-color="#5d97d6"/>
+            </radialGradient>
+
+            <!-- Mirtilo no topo -->
+            <radialGradient id="g-mirtilo" cx="0.35" cy="0.3" r="0.75">
+              <stop offset="0" stop-color="#a9b8ff"/>
+              <stop offset="0.45" stop-color="#3f4fc2"/>
+              <stop offset="1" stop-color="#151a5e"/>
+            </radialGradient>
+
+            <!-- Olho -->
+            <radialGradient id="g-pupila" cx="0.4" cy="0.35" r="0.7">
+              <stop offset="0" stop-color="#25406b"/>
+              <stop offset="1" stop-color="#060f22"/>
+            </radialGradient>
+
+            <!-- Luz de contorno (rim light) -->
+            <linearGradient id="g-rim" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffffff" stop-opacity="0"/>
+              <stop offset="1" stop-color="#bff3ff" stop-opacity="0.9"/>
+            </linearGradient>
+
+            <filter id="f-sombra" x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="0" dy="10" stdDeviation="8" flood-color="#031332" flood-opacity="0.45"/>
+            </filter>
+            <filter id="f-blur" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="4"/>
+            </filter>
+          </defs>
+
+          <!-- Sombra no chão -->
+          <ellipse class="mascote-chao" cx="100" cy="240" rx="44" ry="6" fill="#021029" opacity="0.35" filter="url(#f-blur)"/>
+
+          <g class="mascote-corpo" filter="url(#f-sombra)">
+            <!-- Casquinha com textura waffle -->
+            <path d="M56 128 H144 L106 226 Q100 238 94 226 Z" fill="url(#g-casca)"/>
+            <g clip-path="url(#clip-casca)" stroke="#8a4b12" stroke-opacity="0.45" stroke-width="2.2" stroke-linecap="round">
+              <path d="M40 120 L150 230 M60 120 L170 230 M80 120 L190 230 M20 120 L130 230 M0 120 L110 230"/>
+              <path d="M160 120 L50 230 M140 120 L30 230 M120 120 L10 230 M180 120 L70 230 M200 120 L90 230"/>
+            </g>
+            <g clip-path="url(#clip-casca)" stroke="#ffe7b5" stroke-opacity="0.35" stroke-width="1" fill="none">
+              <path d="M41 118 L151 228 M61 118 L171 228 M21 118 L131 228"/>
+            </g>
+            <path d="M56 128 H144 L106 226 Q100 238 94 226 Z" fill="url(#g-casca-sombra)"/>
+
+            <!-- Borda da casquinha -->
+            <rect x="50" y="120" width="100" height="16" rx="8" fill="url(#g-borda)"/>
+            <rect x="56" y="122" width="60" height="3" rx="1.5" fill="#fff3d6" opacity="0.55"/>
+
+            <!-- Bola inferior com escorridos -->
+            <path d="M52 118
+                     C46 84 70 60 100 60
+                     C130 60 154 84 148 118
+                     C147 128 141 130 138 124
+                     C134 134 128 140 122 130
+                     C118 126 114 128 112 134
+                     C110 146 100 148 98 136
+                     C96 128 90 128 86 132
+                     C80 138 72 136 72 126
+                     C66 132 58 132 56 124
+                     C54 122 53 121 52 118 Z" fill="url(#g-azul)"/>
+            <!-- Rim light lateral -->
+            <path d="M140 84 C150 98 150 112 146 120" fill="none" stroke="url(#g-rim)" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+
+            <!-- Oclusão abaixo da bola de cima -->
+            <ellipse cx="100" cy="76" rx="38" ry="9" fill="#06204f" opacity="0.35" filter="url(#f-blur)"/>
+
+            <!-- Bola superior -->
+            <path d="M66 70
+                     C62 44 80 26 100 26
+                     C120 26 138 44 134 70
+                     C133 78 127 80 124 74
+                     C121 82 114 84 111 76
+                     C108 84 98 86 95 77
+                     C91 84 82 83 80 75
+                     C76 81 68 80 66 70 Z" fill="url(#g-gelo)"/>
+            <path d="M126 40 C134 50 135 60 133 68" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+
+            <!-- Granulados -->
+            <g stroke-linecap="round" stroke-width="3.2">
+              <path d="M84 46 l5 -3" stroke="#2f7bf5"/>
+              <path d="M110 40 l4 3" stroke="#22b8e6"/>
+              <path d="M118 56 l5 -1" stroke="#1450c4"/>
+              <path d="M92 60 l3 4" stroke="#22b8e6"/>
+              <path d="M104 52 l-4 2" stroke="#5aa2ff"/>
+              <path d="M78 60 l3 -4" stroke="#1450c4"/>
+            </g>
+
+            <!-- Brilhos especulares -->
+            <ellipse cx="82" cy="40" rx="9" ry="5" transform="rotate(-30 82 40)" fill="#ffffff" opacity="0.9"/>
+            <ellipse cx="72" cy="82" rx="10" ry="5" transform="rotate(-35 72 82)" fill="#ffffff" opacity="0.5"/>
+            <circle cx="62" cy="96" r="2.5" fill="#ffffff" opacity="0.5"/>
+
+            <!-- Mirtilo + folha -->
+            <path d="M104 14 C112 4 124 6 128 10 C120 14 112 16 104 14 Z" fill="#2fbf8f"/>
+            <path d="M104 14 C112 10 120 10 128 10" stroke="#1a7f5d" stroke-width="1" fill="none"/>
+            <circle cx="100" cy="22" r="11" fill="url(#g-mirtilo)"/>
+            <path d="M96 13 l4 3 l4 -3" stroke="#0e1240" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="96" cy="19" r="2.8" fill="#ffffff" opacity="0.8"/>
+
+            <!-- Braços -->
+            <path class="braco-esq" d="M54 102 C42 104 36 112 38 120" fill="none" stroke="#1450c4" stroke-width="7" stroke-linecap="round"/>
+            <g class="braco-dir">
+              <path d="M146 100 C158 96 164 86 162 76" fill="none" stroke="#1d5fe0" stroke-width="7" stroke-linecap="round"/>
+              <circle cx="162" cy="74" r="6" fill="#3d8bf2"/>
+              <circle cx="160" cy="72" r="2" fill="#ffffff" opacity="0.6"/>
+            </g>
+
+            <!-- Rosto -->
+            <g class="olhos">
+              <ellipse cx="84" cy="98" rx="8" ry="9.5" fill="#ffffff"/>
+              <ellipse cx="116" cy="98" rx="8" ry="9.5" fill="#ffffff"/>
+              <circle cx="85.5" cy="100" r="5.5" fill="url(#g-pupila)"/>
+              <circle cx="117.5" cy="100" r="5.5" fill="url(#g-pupila)"/>
+              <circle cx="87.5" cy="97.5" r="2" fill="#ffffff"/>
+              <circle cx="119.5" cy="97.5" r="2" fill="#ffffff"/>
+              <circle cx="84" cy="102.5" r="0.9" fill="#ffffff" opacity="0.8"/>
+              <circle cx="116" cy="102.5" r="0.9" fill="#ffffff" opacity="0.8"/>
+            </g>
+            <ellipse cx="72" cy="110" rx="6" ry="3.5" fill="#ff9fc0" opacity="0.55"/>
+            <ellipse cx="128" cy="110" rx="6" ry="3.5" fill="#ff9fc0" opacity="0.55"/>
+            <path d="M91 110 Q100 121 109 110 Q100 114 91 110 Z" fill="#071a3d"/>
+            <path d="M95 114 Q100 119 105 114 Q100 116 95 114 Z" fill="#ff7aa2"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <main class="container conteudo">
+    <!-- Formulário de reposição -->
+    <section class="card card-form" aria-labelledby="titulo-form">
+      <div class="card-header">
+        <div class="card-titulo">
+          <span class="icone-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5V8Z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>
+          </span>
+          <div>
+            <h2 id="titulo-form">Solicitar reposição</h2>
+            <p class="card-sub">Pedido de cubas para o ponto de venda</p>
+          </div>
+        </div>
+        <span class="tag">Funciona offline</span>
+      </div>
+
+      <form id="form-reposicao" class="formulario" novalidate>
+        <div class="campo-grupo">
+          <label for="sabor">Sabor do gelato</label>
+          <select id="sabor" class="input-campo" required>
+            <option value="" disabled selected>Selecione um sabor…</option>
+            <option value="Blue Ice Especial">Blue Ice Especial</option>
+            <option value="Pistache Gourmet">Pistache Gourmet</option>
+            <option value="Chocolate Belga 70%">Chocolate Belga 70%</option>
+            <option value="Morango Silvestre">Morango Silvestre</option>
+            <option value="Ninho Trufado">Ninho Trufado</option>
+          </select>
+        </div>
+
+        <div class="linha-dupla">
+          <div class="campo-grupo">
+            <label for="quantidade">Quantidade (cubas 5 L)</label>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" data-passo="-1" aria-label="Diminuir quantidade">−</button>
+              <input type="number" id="quantidade" class="input-campo" min="1" max="50" value="1" inputmode="numeric" required>
+              <button type="button" class="stepper-btn" data-passo="1" aria-label="Aumentar quantidade">+</button>
+            </div>
+          </div>
+
+          <fieldset class="campo-grupo">
+            <legend>Prioridade</legend>
+            <div class="segmentado">
+              <input type="radio" name="urgencia" id="urg-normal" value="Normal" checked>
+              <label for="urg-normal">Normal</label>
+              <input type="radio" name="urgencia" id="urg-urgente" value="Urgente">
+              <label for="urg-urgente">Urgente</label>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="campo-grupo">
+          <label for="ponto-venda">Ponto de venda / loja</label>
+          <input type="text" id="ponto-venda" class="input-campo" placeholder="Ex.: Quiosque Shopping Centro" autocomplete="on" maxlength="80" required>
+        </div>
+
+        <p id="erro-form" class="erro" role="alert"></p>
+
+        <button type="submit" class="btn btn-primario">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"/></svg>
+          Confirmar pedido
+        </button>
+      </form>
+    </section>
+
+    <div class="coluna-lateral">
+      <!-- Alertas -->
+      <section class="card card-alerta" aria-labelledby="titulo-alerta">
+        <div class="card-titulo">
+          <span class="icone-box" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          </span>
+          <div>
+            <h2 id="titulo-alerta">Alertas de reposição</h2>
+            <p class="card-sub">Avisos quando um sabor ficar crítico</p>
+          </div>
+        </div>
+        <button id="btn-notificacao" class="btn btn-secundario">Ativar alertas</button>
+      </section>
+
+      <!-- Histórico -->
+      <section class="card" aria-labelledby="titulo-historico">
+        <div class="card-header">
+          <div class="card-titulo">
+            <span class="icone-box" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </span>
+            <div>
+              <h2 id="titulo-historico">Pedidos recentes</h2>
+              <p class="card-sub">Salvos neste dispositivo</p>
+            </div>
+          </div>
+          <button id="btn-limpar" class="btn-link" type="button">Limpar</button>
+        </div>
+        <ul id="lista-pedidos" class="lista-pedidos"></ul>
+        <p id="lista-vazia" class="lista-vazia">Nenhum pedido registrado ainda.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="rodape">
+    <div class="container">
+      <p>GelatoArt Fábrica de Sorvetes © 2026</p>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
